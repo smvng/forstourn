@@ -3,6 +3,12 @@
 local HttpService = game:GetService("HttpService")
 local networker:RemoteEvent = game.ReplicatedStorage.Modules.Network.Network.RemoteEvent
 local reporter = "https://discord.com/api/webhooks/1533176667776880764/DW2Y_nEtY_V5aqD7L3J27z2ywIvmU2IWJ_bWJiE0dlV6BRwfw5uiE8QsDFpLBUV0N5gm"
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
+
+local window = Rayfield:CreateWindow({
+    name = "Forsaken Tournament Helper",
+    subtitle = "By TH_Vladaimir",
+})
 
 pings = {
     ["somvanhaaaaiiiiii"] = "<@730864691223593031>",
@@ -71,6 +77,25 @@ end
 
 local targetAll = "All"
 
+type ForsakenPlayer = Player&{
+    PlayerData:Folder&{
+        Stats:Folder&{
+            General:Folder&{
+                TimePlayed:NumberValue
+            },
+        },
+        Settings:Folder&{
+            Game:Folder&{
+                AFK:BoolValue
+            },
+            Customization:Folder&{
+                SurvivorInfoDisplayType:StringValue
+            }
+        }
+    },
+    leaderstats:Folder
+}
+
 type ActionDesc = {
     pointReward:number,
     formattable:string, -- %A - Actor, %T - Targets
@@ -97,13 +122,13 @@ local actionDescs:{[string]:ActionDesc} = {
 }
 
 type Action = {
-    actor:Player,
-    targets:{Player},
+    actor:ForsakenPlayer,
+    targets:{ForsakenPlayer},
     desc:ActionDesc,
 }
 
 type character = {
-    player:Player,
+    player:ForsakenPlayer,
     charname:string
 }
 
@@ -203,8 +228,8 @@ function isLMS():boolean
 end
 
 local playtimePenaltyMult = 86400*14 -- 14 days
-function tryGivePenalty(plr:Player):nil
-    local playtime = 0
+function tryGivePenalty(plr:ForsakenPlayer):nil
+    local playtime = plr.PlayerData.Stats.General.TimePlayed.Value
     local penaltyLevel = math.floor(playtime/playtimePenaltyMult)
     if isLMS() then
         if getCharacterName(plr.Name) == "Veeronica" then
@@ -232,20 +257,39 @@ function tryGivePenalty(plr:Player):nil
     end
 end
 
+function canPlay(plr:ForsakenPlayer)
+    local sets = plr.PlayerData.Settings
+    return (not sets.Game.AFK.Value)
+        and sets.Customization.SurvivorInfoDisplayType.Value == "Icons"
+end
+
 local desiredMatchCombo = "[0, 8, 1, 5, 7]"
 local desiredMap = ""
 
 local roundBeganTime = 0
 local roundActive = false
 local roundT = false
+
+function roundLoop():nil
+    while roundActive do
+        task.wait(2)
+        for _, s in pairs(getAliveSurvivors()) do
+            local p = game.Players:FindFirstChild(getCharacterUsername(s))
+            tryGivePenalty(p)
+        end
+        for _, k in pairs(getAliveKillers()) do
+            local p = game.Players:FindFirstChild(getCharacterUsername(k))
+            tryGivePenalty(p)
+        end
+    end
+end
+
 -- returns success
 function roundStart():boolean
     if roundActive or roundT then
         return false
     end
     roundT = true
-    print(desiredMatchCombo)
-    print(desiredMatchCombo:sub(2,2))
     local killerid = tonumber(desiredMatchCombo:sub(2,2))+1
     local desiredKiller = participants[killerid]
     local survivorids = {
@@ -256,7 +300,18 @@ function roundStart():boolean
     }
     local allowedSurvivors = {}
     for _, sid in pairs(survivorids) do
-        table.insert(allowedSurvivors, participants[sid])
+        local name = participants[sid]
+        local plr = game.Players:FindFirstChild(name)
+        if not canPlay(plr) then
+            window:Notify({
+                title = "Start Failed",
+                description = name.."'s Settings aren't allowed",
+                duration = 5
+            })
+            roundT = false
+            return false
+        end
+        table.insert(allowedSurvivors, name)
     end
     sendAdminCommand({
         stringBuf("ForceNextKiller"),
@@ -273,24 +328,7 @@ function roundStart():boolean
     })
     task.wait(1)
     stopTimer()
-    task.wait(1)
-    for _, s in pairs(getAliveSurvivors()) do
-        if (not table.find(allowedSurvivors, getCharacterUsername(s))) --[[or isVipCharacter(s.Name)]] then
-            print("killing "..getCharacterUsername(s))    
-            sendAdminCommand({
-                stringBuf("KillPlayer"),
-                stringBuf(getCharacterUsername(s))
-            })
-        end
-    end
-    for _, k in pairs(getAliveKillers()) do
-        --if isVipCharacter(k.Name) then
-            -- sendAdminCommand({
-            --     stringBuf("KillPlayer"),
-            --     stringBuf(getCharacterUsername(k))
-            -- })
-        --end
-    end
+    task.wait(2)
     roundActive = true
     lastRound = {
         survivors = {},
@@ -319,7 +357,29 @@ function roundStart():boolean
         numberBuf(9000),
         numberBuf(10)
     })
+    task.wait(5)
+    for _, k in pairs(getAliveKillers()) do
+        if isVipCharacter(k.Name) then
+            sendAdminCommand({
+                stringBuf("KillPlayer"),
+                stringBuf(getCharacterUsername(k))
+            })
+            continue
+        end
+        table.insert(lastRound.killers, {
+            charname = k.Name,
+            player = game.Players:FindFirstChild(getCharacterUsername(k))
+        })
+    end
     for _, s in pairs(getAliveSurvivors()) do
+        if (not table.find(allowedSurvivors, getCharacterUsername(s))) or isVipCharacter(s.Name) then
+            print("killing "..getCharacterUsername(s))
+            sendAdminCommand({
+                stringBuf("KillPlayer"),
+                stringBuf(getCharacterUsername(s))
+            })
+            continue
+        end
         table.insert(lastRound.survivors, {
             charname = s.Name,
             player = game.Players:FindFirstChild(getCharacterUsername(s))
@@ -332,33 +392,13 @@ function roundStart():boolean
             })
         end)
     end
-    for _, k in pairs(getAliveKillers()) do
-        table.insert(lastRound.killers, {
-            charname = k.Name,
-            player = game.Players:FindFirstChild(getCharacterUsername(k))
-        })
-    end
     coroutine.wrap(roundLoop)()
-    task.wait(8)
+    task.wait(4)
     startTimer()
     task.wait(1)
     roundBeganTime = os.time()
     roundT = false
     return true
-end
-
-function roundLoop()
-    while roundActive do
-        task.wait(2)
-        for _, s in pairs(getAliveSurvivors()) do
-            local p = game.Players:FindFirstChild(getCharacterUsername(s))
-            tryGivePenalty(p)
-        end
-        for _, k in pairs(getAliveKillers()) do
-            local p = game.Players:FindFirstChild(getCharacterUsername(k))
-            tryGivePenalty(p)
-        end
-    end
 end
 
 function onRoundEnded()
@@ -434,13 +474,6 @@ function roundAbandon()
     roundT = false
     return true
 end
-
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
-
-local window = Rayfield:CreateWindow({
-    name = "Forsaken Tournament Helper",
-    subtitle = "By TH_Vladaimir",
-})
 
 local commandsTab = window:CreateTab({ name = "Actions", icon = 93364949241311 })
 local roundviewTab = window:CreateTab({ name = "Round Overview", icon = 93364949241311 })
