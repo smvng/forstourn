@@ -14,6 +14,6 @@ for combo in combos:
     combonum += 1
     if combonum in dayssepr:
         f.write(f"\nDAY {1+dayssepr.index(combonum)}\n\n")
-    matchcombo = datas.MatchCombo(combo, combonum)
+    matchcombo = datas.MatchCombo(list(combo), combonum)
     f.write(repr(matchcombo)+"\n")
 f.close()
