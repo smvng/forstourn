@@ -10,7 +10,7 @@ local window = Rayfield:CreateWindow({
     subtitle = "By TH_Vladaimir",
 })
 
-pings = {
+local pings:{[string]:string} = {
     ["somvanhaaaaiiiiii"] = "<@730864691223593031>",
     ["2022mm12"] = "<@1220054046640046091>",
     ["anderkva"] = "<@1045795103001825400>",
@@ -22,7 +22,7 @@ pings = {
     ["th_vladaimir"] = "<VLADAIMIR PING>", -- TESTING ONLY
 }
 
-participants = {
+local participants:{[string]:string} = {
     "somvanhaaaaiiiiii", -- 0
     "2022mm12", -- 1
     "anderkva", -- 2
@@ -231,10 +231,10 @@ function isLMS():boolean
     return #getAliveSurvivors() == 1 and #getAliveKillers() >= 1
 end
 
-local playtimePenaltyMult = 86400*14 -- 14 days
+local playtimePenaltyThreshold = 86400*14 -- 14 days
 function tryGivePenalty(plr:ForsakenPlayer):nil
     local playtime = plr.PlayerData.Stats.General.TimePlayed.Value
-    local penaltyLevel = math.floor(playtime/playtimePenaltyMult)
+    local penaltyLevel = math.floor(playtime/playtimePenaltyThreshold)
     if isLMS() then
         if getCharacterName(plr.Name) == "Veeronica" then
             penaltyLevel = 9000 -- vulnerable lvl
@@ -262,6 +262,8 @@ function tryGivePenalty(plr:ForsakenPlayer):nil
 end
 
 local bannedCharacters = {}
+local anyCharAllowed = false
+local duplicatesAllowed = false
 local desiredMatchCombo = "[01745;0;1]"
 local desiredMap = ""
 
@@ -270,10 +272,13 @@ local roundActive = false
 local roundT = false
 
 function charNotAllowed(charname:string):boolean
+    if anyCharAllowed then
+        return false
+    end
     return isVipCharacter(charname) or table.find(bannedCharacters, charname) ~= nil
 end
 
-function canPlay(plr:ForsakenPlayer)
+function canPlay(plr:ForsakenPlayer):boolean
     local sets = plr.PlayerData.Settings
     return (not sets.Game.AFK.Value)
         and sets.Customization.SurvivorInfoDisplayType.Value == "Icons"
@@ -309,19 +314,31 @@ function roundStart():boolean
         tonumber(desiredMatchCombo:sub(5,5))+1,
         tonumber(desiredMatchCombo:sub(6,6))+1,
     }
+    local survivorsTaken = {}
     local allowedSurvivors = {}
     for _, sid in pairs(survivorids) do
         local name = participants[sid]
-        local plr = game.Players:FindFirstChild(name)
+        local plr:ForsakenPlayer = game.Players:FindFirstChild(name)
         if not canPlay(plr) then
             window:Notify({
                 title = "Start Failed",
-                description = name.."'s Settings aren't allowed",
+                description = name.."'s Settings or Character isn't allowed",
                 duration = 5
             })
             roundT = false
             return false
         end
+        local equippedSurvivor = plr.PlayerData.Equipped.Survivor.Value
+        if table.find(survivorsTaken, equippedSurvivor) and not duplicatesAllowed then
+            window:Notify({
+                title = "Start Failed",
+                description = name.." picked a duplicate Character",
+                duration = 5
+            })
+            roundT = false
+            return false
+        end
+        table.insert(survivorsTaken, equippedSurvivor)
         table.insert(allowedSurvivors, name)
     end
     sendAdminCommand({
@@ -509,6 +526,22 @@ commandsTab:CreateButton({
     name = "Abandon Round",
     callback = function()
         roundAbandon()
+    end
+})
+
+commandsTab:CreateToggle({
+    name = "Allow Any Character",
+    value = anyCharAllowed,
+    callback = function(value)
+        anyCharAllowed = value
+    end
+})
+
+commandsTab:CreateToggle({
+    name = "Allow Duplicates",
+    value = duplicatesAllowed,
+    callback = function(value)
+        duplicatesAllowed = value
     end
 })
 
