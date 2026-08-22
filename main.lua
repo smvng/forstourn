@@ -319,6 +319,9 @@ function roundStart():boolean
     for _, sid in pairs(survivorids) do
         local name = participants[sid]
         local plr:ForsakenPlayer = game.Players:FindFirstChild(name)
+        if not plr then
+            continue
+        end
         if not canPlay(plr) then
             window:Notify({
                 title = "Start Failed",
