@@ -13,11 +13,11 @@ SURVIVORS = [
     "Noob",
     "007n7",
     "Veeronica",
-    "Shedletsky",
-    "Two Time",
+    #"Shedletsky",
+    #"Two Time",
     "Guest 1337",
-    "Chance",
-    "Jane Doe"
+    #"Chance",
+    "Jane Doe",
     "Taph",
     "Elliot",
     "Dusekkar",
@@ -48,21 +48,32 @@ PARTICIPANTS = [
 def stdName(n:str) -> str:
     return n.ljust(8, " ")
 
+def stdSurvName(n:str) -> str:
+    return n.ljust(10, " ")
+
+def stdKillerName(n:str) -> str:
+    return n.ljust(11, " ")
+
 class MatchCombo:
-    def __init__(self, pixcombo:list[int], combonum:int) -> None:
+    def __init__(self, pixcombo:list[int], combonum:int, bankillerix:int, bansurvivorix:int) -> None:
         self.participants:list[Participant] = []
         self.combonum:int = combonum
+        self.bankillerix = bankillerix
+        self.bansurvivorix = bansurvivorix
         for pix in pixcombo:
             self.participants.append(PARTICIPANTS[pix])
         self.participants.sort(key = lambda p: p.TEMPkilleramt)
         self.participants[0].TEMPkilleramt += 1
-        self.pixcombo = []
+        self.pixcombo:list[int] = []
         for p in self.participants:
             self.pixcombo.append(PARTICIPANTS.index(p))
+
+    def pixcomboRepr(self) -> str:
+        return f"[{self.pixcombo[0]}{self.pixcombo[1]}{self.pixcombo[2]}{self.pixcombo[3]}{self.pixcombo[4]};{self.bankillerix};{self.bansurvivorix}]"
 
     def __repr__(self) -> str:
         rs = f"#{self.combonum:02d} | Killer: {stdName(self.participants[0].nickname)} | Survivors:"
         for i in range(1, len(self.participants)):
             rs = rs + f" {stdName(self.participants[i].nickname)} |"
-        rs = rs + f" | {repr(self.pixcombo)} |"
+        rs = rs + f" Banned: {stdKillerName(KILLERS[self.bankillerix])} | {stdSurvName(SURVIVORS[self.bansurvivorix])} | {self.pixcomboRepr()} |"
         return rs

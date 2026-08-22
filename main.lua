@@ -84,6 +84,10 @@ type ForsakenPlayer = Player&{
                 TimePlayed:NumberValue
             },
         },
+        Equipped:Folder&{
+            Killer:StringValue,
+            Survivor:StringValue
+        },
         Settings:Folder&{
             Game:Folder&{
                 AFK:BoolValue
@@ -257,18 +261,25 @@ function tryGivePenalty(plr:ForsakenPlayer):nil
     end
 end
 
-function canPlay(plr:ForsakenPlayer)
-    local sets = plr.PlayerData.Settings
-    return (not sets.Game.AFK.Value)
-        and sets.Customization.SurvivorInfoDisplayType.Value == "Icons"
-end
-
-local desiredMatchCombo = "[0, 8, 1, 5, 7]"
+local bannedCharacters = {}
+local desiredMatchCombo = "[01745;0;1]"
 local desiredMap = ""
 
 local roundBeganTime = 0
 local roundActive = false
 local roundT = false
+
+function charNotAllowed(charname:string):boolean
+    return isVipCharacter(charname) or table.find(bannedCharacters, charname) ~= nil
+end
+
+function canPlay(plr:ForsakenPlayer)
+    local sets = plr.PlayerData.Settings
+    return (not sets.Game.AFK.Value)
+        and sets.Customization.SurvivorInfoDisplayType.Value == "Icons"
+        and (not charNotAllowed(plr.PlayerData.Equipped.Killer.Value))
+        and (not charNotAllowed(plr.PlayerData.Equipped.Survivor.Value))
+end
 
 function roundLoop():nil
     while roundActive do
@@ -293,10 +304,10 @@ function roundStart():boolean
     local killerid = tonumber(desiredMatchCombo:sub(2,2))+1
     local desiredKiller = participants[killerid]
     local survivorids = {
+        tonumber(desiredMatchCombo:sub(3,3))+1,
+        tonumber(desiredMatchCombo:sub(4,4))+1,
         tonumber(desiredMatchCombo:sub(5,5))+1,
-        tonumber(desiredMatchCombo:sub(8,8))+1,
-        tonumber(desiredMatchCombo:sub(11,11))+1,
-        tonumber(desiredMatchCombo:sub(14,14))+1,
+        tonumber(desiredMatchCombo:sub(6,6))+1,
     }
     local allowedSurvivors = {}
     for _, sid in pairs(survivorids) do
@@ -359,7 +370,7 @@ function roundStart():boolean
     })
     task.wait(5)
     for _, k in pairs(getAliveKillers()) do
-        if isVipCharacter(k.Name) then
+        if charNotAllowed(k.Name) then --incase an absolute bum changed character the second the round started
             sendAdminCommand({
                 stringBuf("KillPlayer"),
                 stringBuf(getCharacterUsername(k))
@@ -372,7 +383,7 @@ function roundStart():boolean
         })
     end
     for _, s in pairs(getAliveSurvivors()) do
-        if (not table.find(allowedSurvivors, getCharacterUsername(s))) or isVipCharacter(s.Name) then
+        if (not table.find(allowedSurvivors, getCharacterUsername(s))) or charNotAllowed(s.Name) then
             print("killing "..getCharacterUsername(s))
             sendAdminCommand({
                 stringBuf("KillPlayer"),
@@ -414,7 +425,6 @@ function onRoundEnded()
     end
     local historyF = "abcd\n\n"
     for _, action in pairs(lastRound.actions) do
-        continue -- TEMP
         -- local formatted = action.desc.formattable
         -- print(formatted)
         -- local targetsformatted = ""
@@ -450,14 +460,14 @@ function onRoundEnded()
             }
         }
     }
-    request({
-        Url = reporter,
-        Method = "POST",
-        Body = HttpService:JSONEncode(payload),
-        Headers = {
-        ["Content-Type"] = "application/json"
-        }
-    })
+    -- request({
+    --     Url = reporter,
+    --     Method = "POST",
+    --     Body = HttpService:JSONEncode(payload),
+    --     Headers = {
+    --     ["Content-Type"] = "application/json"
+    --     }
+    -- })
     task.wait(1.5)
     stopTimer()
 end
