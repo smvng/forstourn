@@ -7,7 +7,7 @@ rng = Random(67)
 combos = list(itertools.combinations(range(0, len(datas.PARTICIPANTS)), 5))
 rng.shuffle(combos)
 
-dayssepr = [1, 20, 40]
+dayssepr = [1, 8, 15]
 f = open("combos.txt", "w")
 combonum = 0
 for combo in combos:
