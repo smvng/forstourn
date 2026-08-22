@@ -1,5 +1,6 @@
 --https://www.roblox.com/share?code=c947bd6f9524044eb7524850a33fa41b&type=Server
 --loadstring(game:HttpGet(("https://raw.githubusercontent.com/SomVanTeam/forstourn/refs/heads/main/main.lua")))()
+print("B1")
 local HttpService = game:GetService("HttpService")
 local networker:RemoteEvent = game.ReplicatedStorage.Modules.Network.Network.RemoteEvent
 local reporter = "https://discord.com/api/webhooks/1533176667776880764/DW2Y_nEtY_V5aqD7L3J27z2ywIvmU2IWJ_bWJiE0dlV6BRwfw5uiE8QsDFpLBUV0N5gm"
