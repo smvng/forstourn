@@ -326,7 +326,7 @@ function roundStart():boolean
         if not canPlay(plr) then
             window:Notify({
                 title = "Start Failed",
-                description = name.."'s Settings or Character isn't allowed",
+                content = name.."'s Settings or Character isn't allowed",
                 duration = 5
             })
             roundT = false
@@ -336,7 +336,7 @@ function roundStart():boolean
         if table.find(survivorsTaken, equippedSurvivor) and not duplicatesAllowed then
             window:Notify({
                 title = "Start Failed",
-                description = name.." picked a duplicate Character",
+                content = name.." picked a duplicate Character",
                 duration = 5
             })
             roundT = false
