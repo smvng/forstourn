@@ -208,23 +208,23 @@ function isVipCharacter(charname:string):boolean
         "007n7",
         "Veeronica",
         "Shedletsky",
-        "Two Time",
+        "TwoTime",
         "Chance",
-        "Guest 1337",
+        "Guest1337",
         "Builderman",
         "Dusekkar",
         "Elliot",
         "Taph",
-        "Jane Doe",
+        "JaneDoe",
 
         "Slasher",
         "C00lkidd",
-        "John Doe",
+        "JohnDoe",
         "Noli",
         "1x1x1x1",
         "Nosferatu",
         "Azure",
-        "Guest 666",
+        "Guest666",
     }, charname) == nil
 end
 
