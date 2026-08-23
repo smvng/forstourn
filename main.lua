@@ -276,6 +276,10 @@ function charNotAllowed(charname:string):boolean
     if anyCharAllowed then
         return false
     end
+    print(charname)
+    print(isVipCharacter(charname))
+    print(bannedCharacters)
+    print(table.find(bannedCharacters, charname))
     return isVipCharacter(charname) or table.find(bannedCharacters, charname) ~= nil
 end
 
