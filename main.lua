@@ -232,8 +232,12 @@ function isLMS():boolean
     return #getAliveSurvivors() == 1 and #getAliveKillers() >= 1
 end
 
+local givePenalties = true
 local playtimePenaltyThreshold = 86400*14 -- 14 days
 function tryGivePenalty(plr:ForsakenPlayer):nil
+    if not givePenalties then
+        return
+    end
     local playtime = plr.PlayerData.Stats.General.TimePlayed.Value
     local penaltyLevel = math.floor(playtime/playtimePenaltyThreshold)
     if isLMS() then
@@ -550,6 +554,14 @@ commandsTab:CreateToggle({
     value = duplicatesAllowed,
     callback = function(value)
         duplicatesAllowed = value
+    end
+})
+
+commandsTab:CreateToggle({
+    name = "Penalize Playtime",
+    value = givePenalties,
+    callback = function(value)
+        givePenalties = value
     end
 })
 
