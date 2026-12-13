@@ -38,10 +38,10 @@ body:
       description: Стоят ли у вас настройки по умолчанию? Меняли ли вы папку с данными лаунчера? Или любая другая информация, которую вы считаете может быть причиной этой проблемы
     validations:
       required: false
-  - type: textarea
+  - type: upload
     id: logs
     attributes:
-      label: Логи
-      description: Вставьте сюда весь текст из лога приложения (vmodpacker-?.?.?.log)
+      label: Файлы Логов
+      description: Предоставьте файлы с логами приложения (vmodpacker-?.?.?.log).
     validations:
       required: true
